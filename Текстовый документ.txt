@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>🌷 интерактивная открытка 8 марта</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(145deg, #ffd0d7 0%, #ffe1b4 100%);
+            padding: 16px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* контейнер конфетти — фиксированное полотно поверх всего */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+            overflow: hidden;
+        }
+
+        .confetti-particle {
+            position: absolute;
+            will-change: transform, opacity;
+            animation-name: fall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-20vh) rotate(0deg);
+                opacity: 0.9;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0.1;
+            }
+        }
+
+        /* основной белый контейнер с размытием */
+        .card {
+            width: 100%;
+            max-width: 580px;
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-radius: 32px;
+            padding: 34px 28px;
+            box-shadow: 0 30px 50px rgba(230, 120, 140, 0.3), 0 8px 20px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255, 245, 240, 0.5);
+            transition: box-shadow 0.3s;
+            position: relative;
+            z-index: 10;
+        }
+
+        .card:hover {
+            box-shadow: 0 35px 60px rgba(240, 100, 130, 0.4);
+        }
+
+        /* пульсирующий заголовок */
+        .title {
+            font-size: clamp(1.8rem, 7vw, 2.6rem);
+            font-weight: 700;
+            text-align: center;
+            color: #8b3f5c;
+            text-shadow: 0 4px 12px rgba(255, 200, 210, 0.8);
+            letter-spacing: 2px;
+            margin-bottom: 30px;
+            animation: pulse 2.2s infinite ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            filter: drop-shadow(0 4px 6px #ffcfcf);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.02); opacity: 0.9; text-shadow: 0 8px 20px #ffb3c6; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* группа полей */
+        .input-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #6d3b4e;
+            padding-left: 8px;
+            font-size: 0.95rem;
+            letter-spacing: 0.3px;
+        }
+
+        input, select {
+            background: rgba(255, 250, 245, 0.75);
+            border: 2px solid rgba(255, 220, 200, 0.7);
+            border-radius: 50px;
+            padding: 14px 22px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.2s;
+            color: #442435;
+            font-weight: 500;
+            backdrop-filter: blur(4px);
+        }
+
+        input::placeholder {
+            color: #b38b98;
+            font-weight: 300;
+            opacity: 0.8;
+        }
+
+        input:hover, select:hover {
+            background: rgba(255, 245, 240, 0.95);
+            border-color: #ffa5b9;
+            box-shadow: 0 4px 12px rgba(255, 160, 180, 0.3);
+        }
+
+        input:focus, select:focus {
+            border-color: #f25e8a;
+            background: #fff9f7;
+            box-shadow: 0 0 0 4px rgba(250, 120, 150, 0.2);
+        }
+
+        /* кнопка с иконкой */
+        .create-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #ff90a5, #ffb1b1);
+            border: none;
+            padding: 16px 20px;
+            border-radius: 60px;
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 2px 4px rgba(150, 40, 60, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin: 26px 0 22px;
+            box-shadow: 0 15px 20px -8px #ffb0b0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            letter-spacing: 1px;
+        }
+
+        .create-btn:hover {
+            background: linear-gradient(135deg, #ff809a, #ff9f9f);
+            transform: scale(1.02) translateY(-3px);
+            box-shadow: 0 22px 28px -10px #ff7f8f;
+        }
+
+        .create-btn:active {
+            transform: scale(0.98);
+            box-shadow: 0 8px 12px -5px #f56b86;
+        }
+
+        /* область вывода поздравления */
+        .greeting-box {
+            background: rgba(255, 245, 240, 0.7);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            border-radius: 28px;
+            padding: 28px 22px;
+            border: 2px solid rgba(255, 200, 190, 0.6);
+            box-shadow: inset 0 2px 10px rgba(255, 220, 200, 0.6), 0 10px 10px -10px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+            min-height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            white-space: pre-line;
+            word-break: break-word;
+        }
+
+        .greeting-text {
+            font-size: 1.4rem;
+            text-align: center;
+            color: #532c3f;
+            line-height: 1.5;
+            font-weight: 500;
+            text-shadow: 0 2px 6px #ffe2e2;
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            width: 100%;
+        }
+
+        .greeting-text.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .greeting-text span {
+            display: inline-block;
+            background: rgba(253, 210, 210, 0.5);
+            padding: 4px 12px;
+            border-radius: 40px;
+            margin: 4px 4px;
+            font-weight: 600;
+            color: #a1355a;
+        }
+
+        /* небольшой footer */
+        .hint {
+            text-align: center;
+            margin-top: 16px;
+            color: #996b7c;
+            font-size: 0.85rem;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            opacity: 0.7;
+        }
+
+        /* адаптив */
+        @media (max-width: 480px) {
+            .card {
+                padding: 24px 18px;
+            }
+            .title {
+                margin-bottom: 18px;
+            }
+            .greeting-text {
+                font-size: 1.2rem;
+            }
+            .create-btn {
+                font-size: 1.2rem;
+                padding: 14px 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- контейнер для конфетти (частицы генерируются js) -->
+    <div id="confetti-canvas"></div>
+
+    <div class="card">
+        <h1 class="title">
+            <span>🌷</span>Создай поздравление<span>🌷</span>
+        </h1>
+
+        <div class="input-group">
+            <label>💗 Имя</label>
+            <input type="text" id="nameInput" placeholder="Введите имя" autocomplete="off">
+        </div>
+
+        <div class="input-group">
+            <label>🌸 Кому</label>
+            <select id="roleSelect">
+                <option value="мама">Мама</option>
+                <option value="сестра">Сестра</option>
+                <option value="бабушка">Бабушка</option>
+                <option value="подруга">Подруга</option>
+            </select>
+        </div>
+
+        <button class="create-btn" id="generateBtn">
+            <span>✨</span> Создать поздравление <span>✨</span>
+        </button>
+
+        <!-- область вывода -->
+        <div class="greeting-box">
+            <div class="greeting-text" id="greetingOutput">
+                <!-- сюда будет вставлено поздравление -->
+            </div>
+        </div>
+        <div class="hint">нажми на звёздочку — получишь конфетти ✨</div>
+    </div>
+
+    <script>
+        (function() {
+            // ---- массив комплиментов (минимум 10) ----
+            const compliments = [
+                "Ты самая добрая!",
+                "Твоя улыбка освещает всё вокруг ☀️",
+                "Ты невероятно вдохновляешь!",
+                "Твоя нежность согревает сердце",
+                "Ты — настоящее чудо!",
+                "Твоя красота бесконечна",
+                "Ты делаешь мир лучше одним своим присутствием",
+                "Твой смех звучит как музыка",
+                "Ты сияешь ярче всех звёзд ✨",
+                "Ты — воплощение весны",
+                "С тобой каждый день — праздник",
+                "Ты умна и прекрасна одновременно",
+                "Твоя душа невероятно чиста",
+                "Ты как лучик солнца в пасмурный день",
+                "Ты умеешь вдохновлять на великие дела"
+            ];  // > 10, отлично
+
+            // ---- DOM элементы ----
+            const nameInput = document.getElementById('nameInput');
+            const roleSelect = document.getElementById('roleSelect');
+            const generateBtn = document.getElementById('generateBtn');
+            const greetingOutput = document.getElementById('greetingOutput');
+            const confettiCanvas = document.getElementById('confetti-canvas');
+
+            // ---- функция получения случайного комплимента ----
+            function getRandomCompliment() {
+                const randomIndex = Math.floor(Math.random() * compliments.length);
+                return compliments[randomIndex];
+            }
+
+            // ---- формирование и вывод текста + плавное появление ----
+            function renderGreeting() {
+                const rawName = nameInput.value.trim();
+                const role = roleSelect.value;   // "мама", "сестра" и тд
+                
+                // если имя пустое, используем "дорогая"
+                const displayName = rawName === '' ? 'дорогая' : rawName;
+                const compliment = getRandomCompliment();
+
+                // финальное сообщение
+                const message = `🌷 С 8 марта, ${role} ${displayName}! 💐\n\n${compliment}`;
+
+                // устанавливаем текст и добавляем класс видимости для плавности
+                greetingOutput.textContent = message;
+                // принудительно вызываем reflow, чтобы анимация сработала повторно
+                greetingOutput.classList.remove('visible');
+                void greetingOutput.offsetWidth;  // трюк с reflow
+                greetingOutput.classList.add('visible');
+            }
+
+            // ---- функция генерации конфетти (50 частиц) ----
+            function spawnConfetti() {
+                // удалить старые частицы (если есть)
+                confettiCanvas.innerHTML = '';
+
+                const colors = [
+                    '#fce2db', '#ffb7c5', '#ff9fb2', '#ffe07a', '#b0e9ca', 
+                    '#d0a2f0', '#ffcc99', '#b5d0ff', '#f5b0d5', '#c0f0c0',
+                    '#ffd966', '#ffb3ba', '#c1e1c1', '#dbb8f5', '#facaae'
+                ];
+                const shapes = ['circle', 'square', 'star', 'blob'];
+                
+                for (let i = 0; i < 50; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'confetti-particle';
+
+                    // случайные размеры от 6px до 22px
+                    const size = Math.floor(Math.random() * 18) + 6; // 6-24
+                    
+                    // стили позиции, анимации
+                    const left = Math.random() * 100; // % 
+                    const delay = Math.random() * 12; // задержка до 12s
+                    const duration = Math.random() * 6 + 5; // от 5 до 11 секунд падения
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    
+                    // форма: делаем звездочки и прочее через clip-path / border-radius
+                    let shapeStyle = '';
+                    const shapeRand = Math.random();
+                    if (shapeRand < 0.33) { // circle
+                        shapeStyle = 'border-radius: 50%;';
+                    } else if (shapeRand < 0.66) { // square (немного скругленный)
+                        shapeStyle = 'border-radius: 4px;';
+                    } else { // звезда/треугольник простой — используем повернутый квадрат + ромб
+                        shapeStyle = 'border-radius: 2px; transform: rotate(45deg); background: linear-gradient(45deg, transparent 50%, currentColor 50%);';
+                        // но оставим просто ромб через rotate, цвет будет
+                    }
+
+                    // задаем общие стили
+                    particle.style.cssText = `
+                        left: ${left}%;
+                        width: ${size}px;
+                        height: ${size}px;
+                        background-color: ${color};
+                        opacity: 0.8;
+                        box-shadow: 0 0 4px rgba(255,255,240,0.6);
+                        animation-duration: ${duration}s;
+                        animation-delay: ${delay}s;
+                        top: -10%;
+                        ${shapeRand > 0.66 ? 'clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);' : ''}
+                        ${shapeRand <= 0.33 ? 'border-radius: 50%;' : ''}
+                        background: ${color};
+                        border: 1px solid rgba(255,255,200,0.7);
+                    `;
+                    
+                    // немножко разнообразия: если shapeRand > 0.66 уже звезда, а если круг/квадрат выше
+                    confettiCanvas.appendChild(particle);
+                }
+
+                // дополнительно добавим пару крупных блесток
+                for (let i = 0; i < 5; i++) {
+                    const p = document.createElement('div');
+                    p.className = 'confetti-particle';
+                    const size = Math.floor(Math.random() * 20) + 12; // 12-32
+                    p.style.cssText = `
+                        left: ${Math.random() * 100}%;
+                        width: ${size}px;
+                        height: ${size * 0.6}px;
+                        background: linear-gradient(145deg, #ffe68f, #ffb7c0);
+                        border-radius: 40% 60% 50% 50%;
+                        opacity: 0.6;
+                        filter: blur(1px);
+                        animation-duration: ${Math.random() * 7 + 7}s;
+                        animation-delay: ${Math.random() * 5}s;
+                        top: -10%;
+                        transform: rotate(${Math.random() * 360}deg);
+                        border: 1px solid #ffe6f0;
+                    `;
+                    confettiCanvas.appendChild(p);
+                }
+            }
+
+            // ---- обработчик кнопки ----
+            generateBtn.addEventListener('click', function() {
+                renderGreeting();
+                spawnConfetti();  // свежее конфетти при каждом клике
+            });
+
+            // ---- также вызываем при загрузке страницы, чтобы не было пусто ----
+            window.addEventListener('load', function() {
+                // начальное поздравление (с дефолтными)
+                renderGreeting();
+                spawnConfetti();  // сразу немного радости
+
+                // дополнительно по таймеру можно обновлять конфетти, но пусть будет по клику
+            });
+
+            // бонус: сделать ввод имени и селект интерактивными (enter генерирует)
+            nameInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    generateBtn.click();
+                }
+            });
+            // для селекта тоже неплохо (enter)
+            roleSelect.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    generateBtn.click();
+                }
+            });
+
+            // Дополнительная адаптивность: если фон конфетти скрывает интерфейс — pointer-events уже none
+        })();
+    </script>
+</body>
+</html>
